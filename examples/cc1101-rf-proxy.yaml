@@ -1,0 +1,46 @@
+esphome:
+  name: cc1101-rf-proxy
+  friendly_name: "CC1101 RF Proxy"
+  name_add_mac_suffix: false
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    advanced:
+      sram1_as_iram: true
+      flash_chip: generic
+
+logger:
+  level: WARN
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "CC1101-RF-Proxy Fallback"
+    password: !secret ap_password
+
+captive_portal:
+
+# Optional: uncomment to expose a local web UI
+# web_server:
+#   include_internal: true
+
+# Optional: override any default pin or RF substitution from the package
+substitutions:
+  freq_rx: 433.945MHz
+  freq_2fsk: 25kHz
+
+packages:
+  cc1101_rf_proxy: !include ../packages/cc1101-rf-proxy.yaml
+  # When referencing directly from GitHub in your own ESPHome config, use:
+  # cc1101_rf_proxy: github://darth-hp/esphome-cc1101-rf-proxy/packages/cc1101-rf-proxy.yaml@main

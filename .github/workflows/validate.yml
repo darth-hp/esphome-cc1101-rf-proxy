@@ -1,0 +1,39 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        run: |
+          git clone --quiet "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
+          git fetch --quiet origin "${{ github.ref }}"
+          git checkout --force FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Validate YAML files
+        run: |
+          python -c "
+          import glob, yaml
+
+          class EsphomeLoader(yaml.SafeLoader):
+              pass
+
+          for tag in ('!secret', '!lambda', '!include', '!extend', '!remove'):
+              EsphomeLoader.add_constructor(tag, lambda loader, node: loader.construct_scalar(node))
+
+          for path in sorted(glob.glob('packages/*.yaml') + glob.glob('examples/*.yaml')):
+              with open(path, encoding='utf-8') as f:
+                  data = yaml.load(f, Loader=EsphomeLoader)
+              assert isinstance(data, dict), f'{path} did not parse to a mapping'
+              print(f'YAML_OK: {path}')
+          "
